@@ -20,19 +20,40 @@ export default async function handler(request) {
   }
 
   const newRequestHeaders = new Headers(request.headers);
-  newRequestHeaders.delete('cf-ipcountry');
-  newRequestHeaders.delete('cf-connecting-ip');
-  newRequestHeaders.delete('X-Real-IP');
-  newRequestHeaders.delete('X-Forwarded-For');
-  newRequestHeaders.delete('Cf-Ew-Via');
-  newRequestHeaders.delete('Cf-Ray');
-  newRequestHeaders.delete('Cf-Visitor');
-  newRequestHeaders.delete('Cf-Worker');
-  newRequestHeaders.delete('x-vercel-forwarded-for');
-  newRequestHeaders.delete('x-real-ip');
-  newRequestHeaders.delete('x-vercel-id');
-  newRequestHeaders.delete('x-forwarded-host');
-  newRequestHeaders.delete('x-forwarded-proto');
+
+  // 清理 CF 注入头
+  for (const name of [
+    'cf-ipcountry',
+    'cf-connecting-ip',
+    'cf-ew-via',
+    'cf-ray',
+    'cf-visitor',
+    'cf-worker',
+  ]) {
+    newRequestHeaders.delete(name);
+  }
+
+  // 清理 Vercel 注入头（x-vercel-* 全系列，如 IP、OIDC token、部署 URL 等）
+  for (const name of newRequestHeaders.keys()) {
+    if (name.toLowerCase().startsWith('x-vercel-')) {
+      newRequestHeaders.delete(name);
+    }
+  }
+
+  // 清理通用转发头与调试头
+  for (const name of [
+    'forwarded',
+    'x-forwarded-for',
+    'x-forwarded-host',
+    'x-forwarded-proto',
+    'x-real-ip',
+    'x-middleware-subrequest',
+    'x-invocation-id',
+    'logs-url',
+    'via',
+  ]) {
+    newRequestHeaders.delete(name);
+  }
 
   const modifiedRequest = new Request(targetUrl, {
     method: request.method,
