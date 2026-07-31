@@ -5,9 +5,12 @@ export const config = {
 export default async function handler(request) {
   const url = new URL(request.url);
 
-  // 例如：https://xxx.vercel.app/api/proxy/https://api.example.com/v1
+  // Vercel rewrite 后，原始路径会放在 x-vercel-forwarded-path 头中
+  const originalPath = request.headers.get('x-vercel-forwarded-path') || url.pathname;
+
+  // 例如：https://xxx.vercel.app/https://api.example.com/v1
   // 提取出：https://api.example.com/v1
-  const targetUrl = url.pathname.replace('/api/proxy', '').slice(1) + url.search;
+  const targetUrl = originalPath.replace('/api/proxy', '').slice(1) + url.search;
 
   if (!targetUrl) {
     return new Response(
